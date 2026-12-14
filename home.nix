@@ -11,6 +11,21 @@ let
       pythonPackages.opencv4
     ]);
   };
+  # Skills live in home/skills. Out-of-store links keep them editable in place, so
+  # changes any agent makes land in this repo. Claude reads ~/.claude/skills,
+  # Codex reads ~/.agents/skills, and Amp reads both.
+  skillLinks = builtins.foldl' (links: name:
+    let
+      link = {
+        source = config.lib.file.mkOutOfStoreSymlink
+          "${config.home.homeDirectory}/dotfiles/home/skills/${name}";
+        force = true;
+      };
+    in
+    links // {
+      ".claude/skills/${name}" = link;
+      ".agents/skills/${name}" = link;
+    }) { } (builtins.attrNames (builtins.readDir ./home/skills));
 in
 {
   home.username = user;
@@ -74,7 +89,7 @@ in
 
   # Home Manager owns these links. `force` handles the one-time transition
   # from the links previously created by configuration.nix.
-  home.file = {
+  home.file = skillLinks // {
     ".zprofile" = {
       source = ./.zprofile;
       force = true;
